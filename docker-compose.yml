@@ -1,0 +1,30 @@
+# 可选本地 MySQL 8.0 容器（若不想污染本机已安装的 MySQL，或用于隔离 CI/测试库）
+# 启动方式: docker compose up -d
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: game_boost_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: dev_root_password
+      MYSQL_DATABASE: game_boost_dev
+      TZ: UTC
+    ports:
+      # 默认映射到 3307，避免与本机已安装的 MySQL 8.0 (3306) 端口冲突
+      - "3307:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pdev_root_password"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql_data:

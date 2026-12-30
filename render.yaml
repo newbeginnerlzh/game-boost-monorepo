@@ -1,0 +1,35 @@
+# Render Blueprint for Backend API (V1.1)
+# Note: Free instance spins down after 15m idle; frontend already handles 65s cold-start gracefully.
+services:
+  - type: web
+    name: game-boost-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_SSL_REQUIRED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CONTACT_ENCRYPTION_KEY
+        sync: false
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: INVITE_CODE_REQUIRED
+        value: "true"
+      - key: DEFAULT_INVITE_CODE
+        sync: false
+      - key: TURNSTILE_ENABLED
+        value: "false"
+      - key: TURNSTILE_SECRET_KEY
+        sync: false

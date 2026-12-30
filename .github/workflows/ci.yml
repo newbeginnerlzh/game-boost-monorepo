@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Lint, MySQL 8.0 Migration & Pytest)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: game_boost_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+        # Ensure utf8mb4 & strict SQL mode match production
+        # (MySQL 8.0 defaults to utf8mb4_0900_ai_ci)
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: mysql+aiomysql://root:ci_root_password@127.0.0.1:3306/game_boost_test?charset=utf8mb4
+      TEST_DATABASE_URL: mysql+aiomysql://root:ci_root_password@127.0.0.1:3306/game_boost_test?charset=utf8mb4
+      SECRET_KEY: ci-test-secret-key-at-least-32-characters-long
+      CORS_ORIGINS: http://localhost:5173
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen --dev || uv sync --dev
+
+      - name: Ruff lint & format check
+        working-directory: backend
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Verify Alembic upgrade -> downgrade -> upgrade on MySQL 8.0
+        working-directory: backend
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+
+      - name: Run pytest acceptance suite
+        working-directory: backend
+        run: uv run pytest -v
+
+      - name: Export OpenAPI contract for frontend sync check
+        working-directory: backend
+        run: uv run python scripts/export_openapi.py --output openapi.generated.json
+
+      - name: Upload OpenAPI schema artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-schema
+          path: backend/openapi.generated.json
+
+  frontend:
+    name: Frontend (OpenAPI Sync, Typecheck, Lint & Build)
+    runs-on: ubuntu-latest
+    needs: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Download OpenAPI schema
+        uses: actions/download-artifact@v4
+        with:
+          name: openapi-schema
+          path: backend
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Check OpenAPI TypeScript types are up-to-date
+        working-directory: frontend
+        run: |
+          npx openapi-typescript ../backend/openapi.generated.json -o src/api/schema.d.ts
+          git diff --exit-code src/api/schema.d.ts
+
+      - name: TypeScript typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: ESLint check
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
