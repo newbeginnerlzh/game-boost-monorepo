@@ -52,6 +52,22 @@ async def test_contracts_endpoint_and_public_dto_isolation(api_client: AsyncClie
     assert "applicant_contact" not in public_fields
 
 
+def test_settings_cors_origins_env_parsing_supports_plain_csv_and_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173")
+    assert Settings().CORS_ORIGINS == ["http://localhost:5173"]
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://a.example.com, https://b.example.com ,")
+    assert Settings().CORS_ORIGINS == ["https://a.example.com", "https://b.example.com"]
+
+    monkeypatch.setenv("CORS_ORIGINS", '["https://a.example.com", "https://b.example.com"]')
+    assert Settings().CORS_ORIGINS == ["https://a.example.com", "https://b.example.com"]
+
+    monkeypatch.setenv("CORS_ORIGINS", "   ")
+    assert Settings().CORS_ORIGINS == []
+
+
 def test_frozen_state_machine_transitions() -> None:
     assert can_transition_task(TaskStatus.OPEN, TaskStatus.IN_PROGRESS)
     assert can_transition_task(TaskStatus.OPEN, TaskStatus.CANCELLED)

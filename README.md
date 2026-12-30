@@ -16,9 +16,9 @@
 ### 1. 创建本地 MySQL 8.0 数据库（`utf8mb4`）
 
 ```powershell
-& "E:\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < docker\mysql\init.sql
+mysql -u root -p < docker\mysql\init.sql
 ```
-*(或使用可选容器：`docker compose up -d`，端口 `3307`。)*
+*(若 `mysql` 未加入系统 `PATH`，请改为本机 MySQL 安装目录下的 `bin\mysql.exe`；或使用可选容器：`docker compose up -d`，端口 `3307`。)*
 
 ### 2. 配置环境变量并初始化数据
 
