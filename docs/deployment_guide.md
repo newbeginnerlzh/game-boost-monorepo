@@ -72,6 +72,6 @@ npx wrangler deploy
 
 - [ ] `GET /docs` 与 `GET /openapi.json` 在生产域名返回 **404**（生产已关闭文档外露）。
 - [ ] 任意接口响应头包含 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Strict-Transport-Security` 与 `X-Request-ID`。
-- [ ] 管理员账号已修改默认密码（勿使用 `.env.example` 中的 `ChangeMe123!`）。
+- [ ] 管理员账号已设置高强度密码（≥12 位，勿使用默认弱密码或占位符）。
 - [ ] 在手机浏览器上完成双账号冒烟测试：注册（邀请码）→ 发单 → 申请 → 撤回 → 重申 → 选人 → 联系方式解锁 → 完成 → 互评 → 信用页核对 → 举报与管理员后台处理。
 - [ ] 定期巡检数据一致性：`uv run python scripts/reconcile_user_stats.py` 应输出 `OK: zero counter drift across all users.`。

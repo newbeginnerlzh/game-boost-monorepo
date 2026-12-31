@@ -22,7 +22,7 @@ mysql -u root -p < docker\mysql\init.sql
 
 ### 2. 配置环境变量并初始化数据
 
-复制 `.env.example` 为 `.env` 填入 MySQL 密码，然后执行：
+复制 `.env.example` 为 `.env` 并替换其中的 `<...>` 占位符（MySQL 密码、`SECRET_KEY`、邀请码与管理员密码），然后执行：
 
 ```powershell
 cd backend
